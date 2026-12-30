@@ -93,13 +93,9 @@
   <div id="species"></div>
 </section>
 
-<section>
-  <h2>Day</h2>
-  <div class="chips" id="day"></div>
-  <div class="off">
-    <div class="lbl">Why not?</div>
-    <div class="chips" id="reason"></div>
-  </div>
+<section class="off">
+  <h2>Why nobody hunted</h2>
+  <div class="chips" id="reason"></div>
 </section>
 
 <section class="hunt">
@@ -157,7 +153,7 @@
   <textarea class="other show" id="notes" rows="2" aria-label="Notes"></textarea>
 </section>
 
-<div class="foot">Logs to the McGee Pond Duck Log sheet · <a href="https://docs.google.com/spreadsheets/d/1aIum43GayLHRo-__O90ZXaKtjaPX2HsS9SSIph4xiQQ/edit">See the log</a> · <a href="#" id="reset">Clear</a></div>
+<div class="foot">Logs to the McGee Pond Duck Log sheet · <a href="https://docs.google.com/spreadsheets/d/1aIum43GayLHRo-__O90ZXaKtjaPX2HsS9SSIph4xiQQ/edit">See the log</a> · <a href="#" id="reset">Clear</a><br><a href="#" id="offLink" style="display:inline-block;padding:10px">Log a day nobody hunted</a></div>
 
 <div class="toast" id="toast"></div>
 <div class="bar"><button id="submit">Log hunt</button></div>
@@ -182,7 +178,6 @@ const SPECIES = [                  // label shown, form entry ID
 ];
 const FLOCKS = [['Groups seen', 'seen'], ['Groups committed', 'committed'], ['Cripples lost', 'cripples']];
 const PICK = {
-  day: ['Regular hunt', 'Youth hunt', 'Not hunted'],
   reason: ['Low water', 'Ice', 'Few birds', 'Resting pond', 'Weather', 'No crew'],
   ice: ['Open', 'Partly iced', 'Open at well only', 'Frozen over'],
   sky: ['Clear', 'Partly cloudy', 'Cloudy', 'Fog', 'Rain', 'Snow'],
@@ -232,6 +227,7 @@ function renderChips(){
   $('newName').classList.toggle('show', editing);
   $('whoHint').textContent = editing ? 'Tap a name to remove it. Names stay on this phone.' : '';
   document.querySelectorAll('.hunt').forEach(el => el.hidden = isOff());
+  $('offLink').textContent = isOff() ? 'Back to logging a hunt' : 'Log a day nobody hunted';
   document.querySelectorAll('.off').forEach(el => el.hidden = !isOff());
   if (!$('submit').disabled) $('submit').textContent = isOff() ? 'Log day' : 'Log hunt';
 }
@@ -266,11 +262,11 @@ document.addEventListener('click', e => {
     else { who.add(v); hunters++; }
     updateCounts();
   }
-  else if (box === 'day') sel.day = v;
   else sel[box] = sel[box] === v ? null : v;
   renderChips();
 });
 $('date').addEventListener('change', () => { renderDateNote(); loadWeather(); });
+$('offLink').addEventListener('click', e => { e.preventDefault(); sel.day = isOff() ? 'Regular hunt' : 'Not hunted'; renderChips(); scrollTo(0, 0); });
 $('reset').addEventListener('click', e => { e.preventDefault(); resetForm(); });
 
 // ============================ WEATHER ============================
