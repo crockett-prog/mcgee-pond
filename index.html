@@ -100,8 +100,9 @@
 
 <section class="hunt">
   <h2>Time of day</h2>
-  <div class="f"><label for="start">Start</label><input id="start" type="time"></div>
+  <div class="f"><label>Start</label><b id="start" style="width:148px;text-align:center;font-size:18px"></b></div>
   <div class="f"><label for="stop">Stop</label><input id="stop" type="time"></div>
+  <div class="hint">Start is 30 minutes before sunrise at Dyersburg.</div>
 </section>
 
 <section class="hunt">
@@ -205,6 +206,18 @@ const localToday = () => new Date().toLocaleDateString('en-CA', {timeZone: TZ});
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const isOff = () => sel.day === 'Not hunted';
 
+// Shooting starts 30 minutes before sunrise. Returns "HH:MM" Central time for a date.
+function startTime(date){
+  const [y, m, d] = date.split('-').map(Number), R = Math.PI / 180, noon = Date.UTC(y, m - 1, d, 12);
+  const g = 2 * Math.PI / 365 * ((noon - Date.UTC(y, 0, 1, 12)) / 864e5 - .25);
+  const eq = 229.18 * (.000075 + .001868 * Math.cos(g) - .032077 * Math.sin(g) - .014615 * Math.cos(2 * g) - .040849 * Math.sin(2 * g));
+  const dec = .006918 - .399912 * Math.cos(g) + .070257 * Math.sin(g) - .006758 * Math.cos(2 * g) + .000907 * Math.sin(2 * g) - .002697 * Math.cos(3 * g) + .00148 * Math.sin(3 * g);
+  const ha = Math.acos(Math.cos(90.833 * R) / (Math.cos(AREA[0] * R) * Math.cos(dec)) - Math.tan(AREA[0] * R) * Math.tan(dec)) / R;
+  const rise = 720 - 4 * (AREA[1] + ha) - eq;                                      // minutes after midnight, UTC
+  return new Date(Date.UTC(y, m - 1, d) + Math.round(rise - 30) * 6e4).toLocaleTimeString('en-GB', {timeZone: TZ, hour: '2-digit', minute: '2-digit'});
+}
+const clock = t => { const [h, m] = t.split(':'); return `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}`; };
+
 // ============================ UI ============================
 const stepper = (kind, n, v) => `
     <div class="row"><span class="name">${n}</span>
@@ -234,6 +247,7 @@ function renderChips(){
 }
 function renderDateNote(){
   const d = $('date').value, t = localToday();
+  $('start').textContent = d ? clock(startTime(d)) : '–';
   $('late').textContent = d && d !== t ? (d > t ? 'That date is in the future' : 'Logging an earlier hunt') : '';
 }
 function addNames(){
@@ -387,7 +401,7 @@ function resetForm(){
   for (const k in flocks) delete flocks[k];
   for (const k in PICK) sel[k] = null;
   sel.day = 'Regular hunt'; who = new Set(); hunters = 0; editing = false;
-  for (const id of ['start','stop','pond','well','shifts','damPond','damDitch','notes','newName']) $(id).value = '';
+  for (const id of ['stop','pond','well','shifts','damPond','damDitch','notes','newName']) $(id).value = '';
   $('date').value = localToday(); renderDateNote();
   updateCounts(); renderChips(); loadWeather();
 }
@@ -401,8 +415,8 @@ function problem(){
   for (const [id, label] of isOff() ? NUMS.slice(0, 2) : NUMS)
     if (num(id) && !/^(\d+\.?\d*|\.\d+)$/.test(num(id))) return `${label} must be a number.`;
   if (isOff()) return null;
-  if (!$('start').value || !$('stop').value) return 'Enter the start and stop times.';
-  if ($('stop').value <= $('start').value) return 'Stop time must be after start time.';
+  if (!$('stop').value) return 'Enter the stop time.';
+  if ($('stop').value <= startTime($('date').value)) return 'Stop time must be after start time.';
   if (!hunters) return 'Enter how many hunted.';
   if ((flocks.committed ?? 0) > (flocks.seen ?? Infinity)) return 'More groups committed than seen.';
   return null;
@@ -418,7 +432,7 @@ function buildEntry(){
     add(E.reason, sel.reason); add(E.offPond, num('pond')); add(E.offWell, num('well')); add(E.offNotes, notes);
   } else {
     add(E.total, total()); add(E.hunters, hunters);
-    time(E.start, $('start').value); time(E.stop, $('stop').value);
+    time(E.start, startTime(date)); time(E.stop, $('stop').value);
     SPECIES.forEach(([n, id]) => add(id, counts[n]));
     FLOCKS.forEach(([, k]) => add(E[k], flocks[k]));
     add(E.who, names.filter(n => who.has(n)).join(', '));
