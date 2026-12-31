@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1c2418">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>McGee Pond stats</title>
+<style>
+  :root{--bg:#f1f2ec;--card:#fff;--line:#dde0d4;--ink:#1c2418;--dim:#5d6654;--bar:#2f62b5;--best:#dd6414;--track:#dfe3d8;--head:#1c2418}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .in{max-width:960px;margin:0 auto;padding:0 14px}
+  header{background:var(--head);color:#eef1e6;padding:max(14px,env(safe-area-inset-top)) 0 20px}
+  header a{color:#d9a441;text-decoration:none;font-weight:600;display:inline-block;padding:8px 0}
+  header img{width:34px;height:34px;border-radius:9px;vertical-align:middle;margin-right:8px}
+  h1{font-size:28px;line-height:1.15;margin:8px 0 8px;text-wrap:balance}
+  header p{color:#b9c1ad;margin:0;max-width:60ch;font-size:15px}
+  .ctl{position:sticky;top:0;background:var(--bg);z-index:2;padding:10px 0;border-bottom:1px solid var(--line)}
+  .ctl .in{display:flex;gap:8px;overflow-x:auto}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .chip{border:1px solid #c5cab9;background:#fff;border-radius:999px;padding:9px 14px;font-size:15px;white-space:nowrap}
+  .chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  h2{font-size:22px;margin:28px 0 10px}
+  .key{color:var(--dim);font-size:13px;margin:14px 0 0}
+  .key i{display:inline-block;width:18px;height:8px;border-radius:4px;margin:0 5px 1px 0}
+  .key span{margin-right:12px;white-space:nowrap}
+  .g{display:grid;gap:12px;grid-template-columns:1fr;align-items:start}
+  @media(min-width:720px){.g{grid-template-columns:1fr 1fr}h1{font-size:38px}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+  .wide{grid-column:1/-1}
+  h3{font-size:17px;line-height:1.3;margin:0 0 12px}
+  .b{display:grid;grid-template-columns:minmax(96px,34%) 1fr 48px;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 0;min-height:46px}
+  .b small{display:block;color:var(--dim);font-size:12px}
+  .b .t{height:12px;border-radius:6px;background:var(--track);overflow:hidden}
+  .b .t i{display:block;height:100%;border-radius:6px;background:var(--bar)}
+  .b.best .t i{background:var(--best)}
+  .b.few .t i{opacity:.4}
+  .b.few .v{color:var(--dim)}
+  .b .v{font-weight:700;font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
+  .n{color:var(--dim);font-size:13px;margin:10px 0 0}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  svg text{fill:var(--dim);font-size:11px}
+  .dot{cursor:pointer}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .tiles div{border-left:3px solid var(--line);padding-left:10px}
+  .tiles b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .tiles span{font-size:13px;color:var(--dim)}
+  select{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid #c5cab9;background:#fff;color:var(--ink);max-width:100%;margin-bottom:12px}
+  .big{font-size:26px;font-weight:700;line-height:1.2;margin:4px 0}
+  .days{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  dialog{border:0;border-radius:16px;padding:0;width:min(440px,calc(100vw - 24px));max-height:80vh;color:var(--ink)}
+  dialog::backdrop{background:#1c2418aa}
+  .dh{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .dh b{font-size:17px}
+  .r{padding:10px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+  .r b{font-size:18px}
+  .r small{grid-column:1/-1;color:var(--dim)}
+  .go{background:#d9a441;border:0;border-radius:12px;padding:13px 18px;font-weight:700;width:100%}
+  footer{color:var(--dim);font-size:13px;padding:24px 0 50px}
+  :focus-visible{outline:3px solid #d9a441;outline-offset:2px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a href="./"><img src="icon-192.png" alt="">‹ Log a hunt</a>
+  <h1 id="title">McGee Pond stats</h1>
+  <p id="sub"></p>
+</div></header>
+<div class="ctl" id="ctl" hidden><div class="in" id="chips"></div></div>
+<main class="in" id="main"></main>
+<dialog id="dlg" aria-labelledby="dt"><div class="dh"><b id="dt"></b><button class="chip" id="dx">Close</button></div><div id="dl"></div></dialog>
+
+<script>
+// Reads the Sheet's "Stats feed" tab: dates, ducks, stop time and weather. No names or notes are in it.
+const FEED = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTGuCIySvFOEatIGjMC4QMOcSM4LY1xvxDnVPaLoGLBKKoyIY-tYhrba7EhxYdtmN71Qus2CvXZq0Qv/pub?gid=77002&single=true&output=csv';
+const COUNTS = 'https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/service_e17e08b94e004c26ba2a532f36ad411b/FeatureServer/0/query';   // Tennessee waterfowl survey
+const REFUGES = [['Lake Lauderdale', 8, ['Lake Lauderdale', 'Lauderdale']], ['White Lake', 11, ['White Lake']], ['Horns Bluff', 20, ['Horns Bluff']],
+                 ['Hop-In', 28, ['Hop-In']], ['Black Bayou', 29, ['Black Bayou']], ['Maness Swamp', 29, ['Maness Swamp']]];   // miles from Dyersburg
+const GAUGE = 'https://api.water.noaa.gov/nwps/v1/gauges/CRTM7/stageflow/observed';
+const TZ = 'America/Chicago', FEW = 8;
+
+const $ = id => document.getElementById(id);
+const store = { get(k, d){ try { return JSON.parse(localStorage.getItem('mcgee.' + k)) ?? d } catch { return d } },
+                set(k, v){ try { localStorage.setItem('mcgee.' + k, JSON.stringify(v)) } catch {} } };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const one = x => (Math.round(x * 10) / 10).toFixed(1);
+const t0 = d => Date.parse(d + 'T12:00:00Z'), days = (a, b) => Math.round((t0(b) - t0(a)) / 864e5);
+const nice = d => new Date(t0(d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const shift = (d, n) => new Date(t0(d) + n * 864e5).toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+const start = d => +d.slice(0, 4) - (+d.slice(5, 7) < 7 ? 1 : 0), seasonName = y => `${y}–${String(y + 1).slice(2)}`;
+
+let hunts = [], counts = {}, countsOk = false, season = 'all', mid = false, refuge = store.get('refuge', 'Lake Lauderdale'), day = 1, groups = [], fromCache = false;
+const ahead = {};
+
+// ============================ DATA ============================
+function tidy(rows){
+  const num = v => v === '' || v == null || isNaN(v) ? null : +v;
+  const h = rows.filter(r => r.type === 'Regular hunt' && num(r.ducks) != null).map(r => ({ d: r.date, y: num(r.ducks), stop: r.stop || null, temp: num(r.temp), dir: r.dir || null,
+    wind: num(r.wind), rain: num(r.rain), stage: num(r.stage), chg: num(r.change), press: num(r.press), s: start(r.date) })).sort((a, b) => a.d < b.d ? -1 : 1);
+  h.forEach((x, i) => {
+    const prev = h.slice(0, i).filter(p => p.s === x.s);
+    x.gap = prev.length ? days(prev.at(-1).d, x.d) : null;
+    x.recent = prev.length ? mean(prev.slice(-3).map(p => Math.log1p(p.y))) : null;
+  });
+  return h;
+}
+async function loadHunts(){             // true when there is something to show
+  try {
+    const r = await fetch(FEED, { cache: 'no-store' }); if (!r.ok) throw new Error('feed ' + r.status);
+    const [head, ...lines] = (await r.text()).trim().split(/\r?\n/).map(l => l.split(','));
+    if (head[0] !== 'date') throw new Error('feed layout');
+    const rows = lines.map(l => Object.fromEntries(head.map((k, i) => [k, l[i] ?? ''])));
+    store.set('rows', rows); hunts = tidy(rows); fromCache = false;
+  } catch (e) {
+    console.warn(e); hunts = tidy(store.get('rows', [])); fromCache = true;
+  }
+  return hunts.length > 0;
+}
+async function loadCounts(){
+  const names = REFUGES.flatMap(r => r[2]).map(n => `'${n}'`).join(',');
+  const q = new URLSearchParams({ f: 'json', returnGeometry: false, resultRecordCount: 1000, orderByFields: 'DateSurveyed DESC', outFields: 'AreaSurveyed,DateSurveyed,DuckTotals',
+    where: `AreaSurveyed IN (${names}) AND DuckTotals > 0 AND DateSurveyed >= DATE '2023-11-01'` });       // zeros are missed surveys, not empty refuges
+  const j = await (await fetch(COUNTS + '?' + q)).json();
+  if (!j.features) throw new Error('counts');
+  counts = {};
+  for (const { attributes: a } of j.features){
+    const n = REFUGES.find(r => r[2].includes(a.AreaSurveyed))[0], d = new Date(a.DateSurveyed).toLocaleDateString('en-CA', { timeZone: TZ });
+    (counts[n] ??= {})[d] = Math.max(counts[n][d] ?? 0, a.DuckTotals);
+  }
+  countsOk = true;
+}
+const lastCount = (n, d) => { const k = Object.keys(counts[n] ?? {}).filter(x => x <= d && days(x, d) <= 21).sort().at(-1); return k ? { d: k, n: counts[n][k] } : null; };
+
+// ============================ OUTLOOK ============================
+// Finds the 20 past hunts most like this one: recent harvest, river stage, week's rain, and wind from the west or north.
+const westerly = d => ['N', 'NW', 'W', 'SW'].includes(d) ? 1 : 0;
+const place = x => [x.recent ?? 2, (x.stage ?? 6) / 6, Math.min(x.rain ?? 1, 4), westerly(x.dir)];
+function alike(past, x, k = 20){
+  const a = place(x);
+  return past.map(p => [place(p).reduce((s, v, i) => s + (v - a[i]) ** 2, 0), p]).sort((p, q) => p[0] - q[0]).slice(0, k).map(p => p[1]);
+}
+function record(){                       // score each past hunt using only the hunts before it
+  const out = [];
+  for (let i = 50; i < hunts.length; i++) out.push({ p: mean(alike(hunts.slice(0, i), hunts[i]).map(h => h.y)), y: hunts[i].y, base: mean(hunts.slice(0, i).map(h => h.y)) });
+  if (out.length < 30) return null;
+  const s = [...out].sort((a, b) => a.p - b.p), n = Math.floor(s.length / 3);
+  return { lo: s[n].p, hi: s[s.length - n].p, slow: mean(s.slice(0, n).map(x => x.y)), rest: mean(s.slice(n).map(x => x.y)), n: out.length,
+           off: mean(out.map(x => Math.abs(x.p - x.y))), plain: mean(out.map(x => Math.abs(x.base - x.y))) };
+}
+async function loadAhead(){
+  const T = today(), q = `latitude=36.03&longitude=-89.39&start_date=${shift(T, -7)}&end_date=${shift(T, 2)}&timezone=${encodeURIComponent(TZ)}&models=ecmwf_ifs&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&hourly=temperature_2m,wind_speed_10m,wind_direction_10m&daily=precipitation_sum`;
+  const [w, g] = await Promise.all([fetch('https://api.open-meteo.com/v1/forecast?' + q).then(r => r.json()), fetch(GAUGE).then(r => r.json()).catch(() => null)]);
+  const rows = (g?.data ?? []).filter(x => x.primary > -90), stage = rows.length ? rows.reduce((a, b) => a.validTime > b.validTime ? a : b).primary : null;
+  for (let n = 0; n < 3; n++){
+    const d = shift(T, n), i = w.hourly.time.indexOf(d + 'T07:00'), r = w.daily.precipitation_sum.slice(n, n + 7);
+    ahead[n] = { d, temp: w.hourly.temperature_2m[i], wind: w.hourly.wind_speed_10m[i], dir: ['N','NE','E','SE','S','SW','W','NW'][Math.round(w.hourly.wind_direction_10m[i] / 45) % 8], rain: r.reduce((a, b) => a + (b ?? 0), 0), stage };
+  }
+}
+
+// ============================ CHARTS ============================
+const val = a => mid ? median(a) : mean(a), word = () => mid ? 'Typical' : 'Average';
+function bars(title, list, note = ''){
+  const g = list.map(([label, f, range]) => ({ label, hs: view().filter(f) })).map(x => ({ ...x, v: x.hs.length ? val(x.hs.map(h => h.y)) : null }));
+  const solid = g.filter(x => x.hs.length >= FEW), best = solid.length > 1 ? solid.reduce((a, b) => b.v > a.v ? b : a) : null, max = Math.max(1, ...g.map(x => x.v ?? 0));
+  const head = typeof title === 'function' ? title(best) : title;
+  return `<div class="card"><h3>${head}</h3>${g.map(x => {
+    const id = groups.push({ t: x.label, hs: x.hs }) - 1, few = x.hs.length < FEW;
+    return `<button class="b ${x === best ? 'best' : ''} ${few ? 'few' : ''}" data-g="${id}" ${x.hs.length ? '' : 'disabled'}><span>${x.label}<small>${x.hs.length} hunt${x.hs.length === 1 ? '' : 's'}</small></span><span class="t"><i style="width:${x.v == null ? 0 : Math.max(2, x.v / max * 100)}%"></i></span><span class="v">${x.v == null ? '–' : one(x.v)}</span></button>`; }).join('')}${note ? `<p class="n">${note}</p>` : ''}</div>`;
+}
+const lead = what => b => b ? `${what}: ${b.label} is best, ${one(b.v)} ducks a hunt.` : `${what}: not enough hunts to compare yet.`;
+function scatter(title, key, unit, note){
+  const h = view().filter(x => x[key] != null); if (h.length < 5) return '';
+  const W = 340, H = 210, L = 26, B = 28, xs = h.map(x => x[key]), a = Math.floor(Math.min(...xs)), b = Math.ceil(Math.max(...xs)), top = Math.max(20, Math.ceil(Math.max(...h.map(x => x.y)) / 20) * 20);
+  const X = v => L + (v - a) / (b - a || 1) * (W - L - 8), Y = v => H - B - v / top * (H - B - 8);
+  let s = ''; for (let t = 0; t <= top; t += top / 4) s += `<line x1="${L}" x2="${W}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e4e7dc"/><text x="${L - 5}" y="${Y(t) + 4}" text-anchor="end">${Math.round(t)}</text>`;
+  for (let i = 0; i <= 4; i++){ const v = a + (b - a) * i / 4; s += `<text x="${X(v)}" y="${H - 10}" text-anchor="middle">${b - a > 8 ? Math.round(v) : v.toFixed(1)}</text>`; }
+  const line = [], half = (b - a) / 9; for (let i = 0; i <= 24; i++){ const v = a + (b - a) * i / 24, n = h.filter(x => Math.abs(x[key] - v) <= half); if (n.length >= 6) line.push(`${X(v)},${Y(val(n.map(x => x.y)))}`); }
+  s += h.map(x => `<circle class="dot" data-h="${x.d}" cx="${X(x[key])}" cy="${Y(x.y)}" r="4.5" fill="#2f62b5" fill-opacity=".45"><title>${nice(x.d)}: ${x.y}</title></circle>`).join('');
+  s += `<polyline points="${line.join(' ')}" fill="none" stroke="#dd6414" stroke-width="2.5" stroke-linejoin="round" pointer-events="none"/>`;
+  return `<div class="card"><h3>${title}</h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">${s}</svg><p class="n">Each dot is one hunt. Across is ${unit}, up is ducks. The orange line is the ${mid ? 'median' : 'average'} nearby. ${note ?? ''}</p></div>`;
+}
+const small = () => innerWidth < 720;
+const DIRS = ['N','NE','E','SE','S','SW','W','NW'];
+function rose(){
+  const g = DIRS.map(d => ({ d, hs: view().filter(h => h.dir === d) })).map(x => ({ ...x, v: x.hs.length ? val(x.hs.map(h => h.y)) : 0 }));
+  const solid = g.filter(x => x.hs.length >= FEW), best = solid.length > 1 ? solid.reduce((a, b) => b.v > a.v ? b : a) : null, max = Math.max(1, ...g.map(x => x.v)), C = 150, R = 118;
+  const p = (r, deg) => { const t = (deg - 90) * Math.PI / 180; return `${(C + r * Math.cos(t)).toFixed(1)},${(C + r * Math.sin(t)).toFixed(1)}`; };
+  const w = g.map((x, i) => { if (!x.v) return ''; const id = groups.push({ t: x.d + ' wind', hs: x.hs }) - 1, r = R * x.v / max, m = i * 45;
+    return `<path class="dot" data-g="${id}" d="M${C},${C}L${p(r, m - 20)}A${r},${r} 0 0 1 ${p(r, m + 20)}Z" fill="${x === best ? '#dd6414' : '#2f62b5'}" fill-opacity="${x.hs.length < FEW ? .35 : .9}"><title>${x.d}: ${one(x.v)} ducks, ${x.hs.length} hunts</title></path>`; }).join('');
+  return `<div class="card"><h3>${best ? `Best direction: ${best.d} wind, ${one(best.v)} ducks a hunt.` : 'Not enough hunts to pick a direction yet.'}</h3><svg viewBox="0 0 300 300" role="img" aria-label="Ducks per hunt by wind direction" style="max-width:340px;margin:auto"><circle cx="150" cy="150" r="118" fill="none" stroke="#dde0d4"/><circle cx="150" cy="150" r="59" fill="none" stroke="#dde0d4"/>${w}${DIRS.map((d, i) => { const [x, y] = p(134, i * 45).split(','); return `<text x="${x}" y="${+y + 4}" text-anchor="middle" style="font-size:13px;font-weight:700">${d}</text>`; }).join('')}</svg><p class="n">Each wedge points the way the 7 am wind came from. Longer means more ducks. Tap one to see the hunts.</p></div>`;
+}
+function strip(){
+  const S = [...new Set(hunts.map(h => h.s))].sort((a, b) => b - a), W = small() ? 340 : 700, rh = small() ? 32 : 44, L = small() ? 44 : 66, fs = small() ? 11 : 15, k = small() ? .55 : 1, X = h => L + 16 + (days(`${h.s}-11-20`, h.d)) / 76 * (W - L - 34);
+  const mark = (s, m) => X({ s: 2024, d: m });
+  let o = [['Dec 1', '2024-12-01'], ['Dec 15', '2024-12-15'], ['Jan 1', '2025-01-01'], ['Jan 15', '2025-01-15']].map(([t, d]) => `<line x1="${mark(0, d)}" x2="${mark(0, d)}" y1="6" y2="${S.length * rh + 6}" stroke="#dde0d4"/><text x="${mark(0, d)}" y="${S.length * rh + 24}" text-anchor="middle" style="font-size:${fs}px">${t}</text>`).join('');
+  S.forEach((s, i) => { const y = i * rh + (small() ? 20 : 28); o += `<text x="0" y="${y + 5}" style="font-size:${fs}px">${seasonName(s)}</text>` + hunts.filter(h => h.s === s).map(h => `<circle class="dot" data-h="${h.d}" cx="${X(h)}" cy="${y}" r="${(2.5 + Math.sqrt(h.y) * 1.9) * k}" fill="${h.y >= 20 ? '#dd6414' : '#2f62b5'}" fill-opacity=".72" stroke="#fff"><title>${nice(h.d)}: ${h.y}</title></circle>`).join(''); });
+  return `<div class="card wide"><h3>Every hunt, by season</h3><svg viewBox="0 0 ${W} ${S.length * rh + 30}" role="img" aria-label="Every hunt by season">${o}</svg><p class="n">Bigger circles mean more ducks. Orange is 20 or more. Tap one for that day.</p></div>`;
+}
+function pace(){
+  const S = [...new Set(hunts.map(h => h.s))].sort(), now = S.at(-1), W = small() ? 340 : 700, H = small() ? 220 : 280, L = small() ? 32 : 44, B = 30, R = small() ? 50 : 70, fs = small() ? 11 : 14, off = h => days(`${h.s}-11-20`, h.d);
+  const lines = S.map(s => { let t = 0; return { s, p: hunts.filter(h => h.s === s).map(h => [off(h), t += h.y]) }; }), top = Math.max(...lines.map(l => l.p.at(-1)[1])) * 1.05;
+  const X = d => L + d / 76 * (W - L - R - 6), Y = v => H - B - v / top * (H - B - 12);
+  const cur = lines.at(-1), at = cur.p.at(-1), prev = lines.at(-2), prevAt = prev ? prev.p.filter(p => p[0] <= at[0]).at(-1)?.[1] ?? 0 : null, hs = hunts.filter(h => h.s === now);
+  let o = ''; for (let v = 0; v <= top; v += 250) o += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4e7dc"/><text x="${L - 6}" y="${Y(v) + 5}" text-anchor="end" style="font-size:${fs}px">${v}</text>`;
+  for (const [t, d] of [['Dec 1', 11], ['Dec 15', 25], ['Jan 1', 42], ['Jan 15', 56]]) o += `<text x="${X(d)}" y="${H - 6}" text-anchor="middle" style="font-size:${fs}px">${t}</text>`;
+  lines.forEach(l => { const c = l.s === now ? '#dd6414' : '#2f62b5', e = l.p.at(-1); o += `<polyline points="${l.p.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}" fill="none" stroke="${c}" stroke-opacity="${l.s === now ? 1 : .55}" stroke-width="${l.s === now ? 4 : 2}" stroke-linejoin="round"/><text x="${X(e[0]) + 7}" y="${Y(e[1]) + 5}" style="font-size:${fs}px;font-weight:700">${seasonName(l.s)}</text>`; });
+  return `<div class="card wide"><h3>${seasonName(now)}: ${at[1]} ducks${prevAt == null ? '' : `, against ${prevAt} by the same date last season`}.</h3><div class="tiles"><div><b>${at[1]}</b><span>ducks</span></div><div><b>${hs.length}</b><span>hunts</span></div><div><b>${one(mean(hs.map(h => h.y)))}</b><span>per hunt</span></div></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ducks added up through each season">${o}</svg><p class="n">Ducks added up through each season. Regular hunts only.</p></div>`;
+}
+function outlook(){
+  const x = ahead[day]; if (!x) return `<div class="card wide"><h3>Outlook</h3><p class="n">${ahead.fail ? 'No forecast right now. The stats below still work.' : 'Loading the forecast…'}</p></div>`;
+  const s = hunts.filter(h => h.s === start(x.d) && h.d < x.d), near = alike(hunts, { ...x, recent: s.length ? mean(s.slice(-3).map(h => Math.log1p(h.y))) : null }), y = near.map(h => h.y).sort((a, b) => a - b), r = record(), p = mean(y);
+  const call = !r ? 'Too few hunts to rate yet' : p < r.lo ? 'Slower than usual' : p >= r.hi ? 'Better than usual' : 'About usual', id = groups.push({ t: `Most like ${nice(x.d)}`, hs: near }) - 1;
+  return `<div class="card wide"><h3>Outlook</h3><div class="days">${['Today', 'Tomorrow', new Date(t0(ahead[2].d)).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })].map((t, i) => `<button class="chip" data-day="${i}" aria-pressed="${i === day}">${t}</button>`).join('')}</div>
+    <p class="big">${call}</p><p style="margin:0 0 10px">The 20 past hunts most like it mostly brought ${y[5]} to ${y[14]} ducks, middle ${median(y)}.</p>
+    <p style="margin:0 0 12px;color:var(--dim)">${x.dir} wind ${Math.round(x.wind)} mph · ${Math.round(x.temp)}°F · ${x.rain.toFixed(2)} in rain over 7 days${x.stage == null ? '' : ` · river ${one(x.stage)} ft`}</p>
+    <button class="chip" data-g="${id}">See those 20 hunts</button>
+    ${r ? `<p class="n">Track record: on ${r.n} past hunts, days this would have called slow averaged ${one(r.slow)} ducks and the rest averaged ${one(r.rest)}. It misses the exact count by about ${Math.round(r.off)} ducks, ${r.off < r.plain - .05 ? 'only slightly better than' : 'no better than'} guessing the average, so trust the rating more than the number.</p>` : ''}</div>`;
+}
+function refuges(){
+  const pick = `<select id="refuge" aria-label="Refuge">${REFUGES.map(([n, m]) => `<option ${n === refuge ? 'selected' : ''} value="${n}">${n} (${m} mi from Dyersburg)</option>`).join('')}</select>`;
+  if (!countsOk) return `<div class="card wide"><h3>Refuge counts</h3><p class="n">${counts.fail ? "The state's count service isn't answering. Try again later." : 'Loading the state counts…'}</p></div>`;
+  const all = Object.entries(counts[refuge] ?? {}).sort(), last = all.at(-1), prev = all.at(-2), of = h => lastCount(refuge, h.d)?.n;
+  const v = hunts.map(of).filter(x => x != null).sort((a, b) => a - b), a = v[Math.floor(v.length / 3)], b = v[Math.floor(v.length * 2 / 3)], k = x => Math.round(x).toLocaleString('en-US');
+  const now = last ? `Latest: ${k(last[1])} ducks on ${nice(last[0])}${prev ? `, ${last[1] >= prev[1] ? 'up' : 'down'} from ${k(prev[1])}` : ''}.` : 'No recent count.';
+  const three = REFUGES.map(([n]) => { const vs = view().map(h => [lastCount(n, h.d)?.n, h]).filter(x => x[0] != null), s = vs.map(x => x[0]).sort((p, q) => p - q), m = s[s.length >> 1]; return { n, hi: vs.filter(x => x[0] >= m).map(x => x[1]), lo: vs.filter(x => x[0] < m).map(x => x[1]) }; });
+  return bars(b0 => `${pick}<br>${b0 ? `Best with ${b0.label.toLowerCase().replace(' ducks', '')} ducks at ${refuge}: ${one(b0.v)} a hunt.` : `${refuge}: not enough hunts to compare.`}`,
+      [[`Under ${k(a)} ducks`, h => of(h) != null && of(h) < a], [`${k(a)} to ${k(b)}`, h => of(h) >= a && of(h) < b], [`${k(b)} or more`, h => of(h) >= b]], `${now} Each hunt uses the last state count in the three weeks before it.`) +
+    `<div class="card"><h3>McGee average when each refuge held more ducks, or fewer</h3>${three.map(t => { const f = (l, hs) => { const id = groups.push({ t: `${t.n}: ${l}`, hs }) - 1; return `<button class="chip" data-g="${id}" ${hs.length ? '' : 'disabled'}>${l} <b>${hs.length ? one(val(hs.map(h => h.y))) : '–'}</b></button>`; }; return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);flex-wrap:wrap"><span>${t.n}</span><span style="display:flex;gap:6px">${f('Fewer', t.lo)}${f('More', t.hi)}</span></div>`; }).join('')}<p class="n">More and fewer split each refuge at its middle count. High counts often come in January, when hunts are better anyway.</p></div>`;
+}
+const mins = t => { const m = String(t).match(/(\d+):(\d+)\s*(AM|PM)?/i); return m ? (m[3] ? +m[1] % 12 + (/pm/i.test(m[3]) ? 12 : 0) : +m[1]) * 60 + +m[2] : null; };
+function endTime(){
+  const h = view().filter(x => mins(x.stop) != null);
+  if (h.length < FEW) return `<div class="card wide"><h3>Quitting time</h3><p style="margin:0">${h.length} of the ${FEW} hunts needed have an end time. This fills in as you log.</p></div>`;
+  return bars(lead('Quitting time'), [['Before 9 am', x => mins(x.stop) != null && mins(x.stop) < 540], ['9 to 10:30', x => mins(x.stop) >= 540 && mins(x.stop) < 630], ['10:30 to noon', x => mins(x.stop) >= 630 && mins(x.stop) < 720], ['Noon or later', x => mins(x.stop) >= 720]], 'A slow morning can also be why you quit early.');
+}
+const view = () => season === 'all' ? hunts : hunts.filter(h => h.s === season);
+const md = h => h.d.slice(5), inSpan = (a, b) => h => { const m = md(h), k = m < '07' ? '1' + m : '0' + m; return k >= a && k <= b; };
+
+function render(){
+  groups = []; const S = [...new Set(hunts.map(h => h.s))].sort((a, b) => b - a), n = view().length;
+  $('title').textContent = `What ${hunts.length} McGee Pond hunts say`;
+  $('sub').textContent = `${fromCache ? 'Could not reach the log, showing the last saved copy' : 'Live from the hunt log'}. Last hunt ${nice(hunts.at(-1).d)}. Tap any bar, wedge or dot to see the hunts behind it.`;
+  $('ctl').hidden = false;
+  $('chips').innerHTML = [['all', 'All seasons'], ...S.map(s => [s, seasonName(s)])].map(([k, t]) => `<button class="chip" data-s="${k}" aria-pressed="${k === season}">${t}</button>`).join('') + `<button class="chip" id="mid" aria-pressed="${mid}">Median</button>`;
+  const r = (k, a, b) => h => h[k] != null && h[k] > a && h[k] <= b;
+  $('main').innerHTML = `
+    <h2>What to expect</h2><div class="g">${outlook()}${pace()}</div>
+    <p class="key"><span><i style="background:var(--bar)"></i>${word()} ducks per hunt</span><span><i style="background:var(--best)"></i>best of the group</span><span><i style="background:var(--bar);opacity:.4"></i>under ${FEW} hunts, don't read much into it</span></p>
+    <h2>River depth</h2><div class="g">
+      ${bars(lead('River at Caruthersville'), [['5 ft or less', r('stage', -99, 5)], ['5 to 10 ft', r('stage', 5, 10)], ['10 to 15 ft', r('stage', 10, 15)], ['15 to 20 ft', r('stage', 15, 20)], ['Over 20 ft', r('stage', 20, 99)]], 'This is the Mississippi gauge, not the depth at the pond.')}
+      ${bars(lead('River over the last 3 days'), [['Fell over 2 ft', r('chg', -99, -2)], ['Steady', r('chg', -2, 2)], ['Rose over 2 ft', r('chg', 2, 99)]])}
+      ${scatter('Ducks by river stage', 'stage', 'river stage in feet', '')}</div>
+    <h2>Nearest refuge</h2><div class="g">${refuges()}</div>
+    <h2>Wind</h2><div class="g">${rose()}
+      ${bars(lead('Wind speed at 7 am'), [['Calm, under 4 mph', h => h.wind != null && h.wind < 4], ['4 to 8 mph', h => h.wind >= 4 && h.wind < 8], ['8 to 12 mph', h => h.wind >= 8 && h.wind < 12], ['12 mph or more', h => h.wind >= 12]])}</div>
+    <h2>Temperature and rain</h2><div class="g">
+      ${bars(lead('Rain in the week before'), [['Under 0.25 in', h => h.rain != null && h.rain < .25], ['0.25 to 1 in', h => h.rain >= .25 && h.rain < 1], ['1 to 2 in', h => h.rain >= 1 && h.rain < 2], ['2 in or more', h => h.rain >= 2]])}
+      ${bars(lead('Temperature at 7 am'), [['Under 25°F', h => h.temp != null && h.temp < 25], ['25 to 32°F', h => h.temp >= 25 && h.temp < 32], ['32 to 45°F', h => h.temp >= 32 && h.temp < 45], ['45°F or more', h => h.temp >= 45]])}
+      ${bars(lead('Pressure at 7 am'), [['Under 30.00', h => h.press != null && h.press < 30], ['30.00 to 30.25', h => h.press >= 30 && h.press < 30.25], ['30.25 or more', h => h.press >= 30.25]], 'Only days the Dyersburg airport station was working.')}</div>
+    <h2>Time of season</h2><div class="g">${strip()}
+      ${bars(lead('Time of season'), [['Before Dec 5', inSpan('011-01', '012-04')], ['Dec 5 to 20', inSpan('012-05', '012-20')], ['Dec 21 to 31', inSpan('012-21', '012-31')], ['Jan 1 to 14', inSpan('101-01', '101-14')], ['Jan 15 on', inSpan('101-15', '103-31')]])}
+      ${bars(lead('Resting the pond'), [['Back to back', h => h.gap === 1], ['1 day off', h => h.gap === 2], ['2 or 3 days off', h => h.gap === 3 || h.gap === 4], ['4 or more off', h => h.gap >= 5]], 'Days since the last logged hunt.')}
+      ${endTime()}</div>
+    <footer>${n} regular hunts shown. Refuge counts: Tennessee Wildlife Resources Agency. Weather: Dyersburg airport, or Open-Meteo where the station was down. River: NOAA. These are patterns in past hunts, not proof of what causes them.</footer>`;
+}
+function details(t, hs){
+  $('dt').textContent = t;
+  const a = [...hs].sort((x, y) => y.y - x.y), f = h => [h.dir && h.wind != null ? (h.dir === 'Calm' ? 'Calm' : `${h.dir} ${Math.round(h.wind)} mph`) : '', h.temp != null ? Math.round(h.temp) + '°F' : '', h.rain != null ? h.rain.toFixed(2) + ' in rain' : '', h.stage != null ? 'river ' + one(h.stage) + ' ft' : ''].filter(Boolean).join(' · ');
+  $('dl').innerHTML = a.map(h => `<div class="r"><span>${nice(h.d)}</span><b>${h.y} duck${h.y === 1 ? '' : 's'}</b><small>${esc(f(h))}</small></div>`).join('');
+  $('dlg').showModal(); $('dl').scrollTop = 0;
+}
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-g],[data-h],[data-s],[data-day],#mid,#dx'); if (!x) { if (e.target === $('dlg')) $('dlg').close(); return; }
+  if (x.id === 'dx') return $('dlg').close();
+  if (x.dataset.g){ const g = groups[x.dataset.g]; return details(`${g.t}: ${g.hs.length} hunt${g.hs.length === 1 ? '' : 's'}`, g.hs); }
+  if (x.dataset.h){ return details(nice(x.dataset.h), hunts.filter(h => h.d === x.dataset.h)); }
+  if (x.dataset.s) season = x.dataset.s === 'all' ? 'all' : +x.dataset.s;
+  if (x.dataset.day) day = +x.dataset.day;
+  if (x.id === 'mid') mid = !mid;
+  render();
+});
+document.addEventListener('change', e => { if (e.target.id === 'refuge'){ refuge = e.target.value; store.set('refuge', refuge); render(); } });
+
+async function boot(){
+  $('main').innerHTML = '<p style="padding:30px 0">Loading the hunt log…</p>';
+  if (!await loadHunts()){
+    $('main').innerHTML = '<div class="card" style="margin-top:24px"><h3>Could not reach the hunt log.</h3><p>Check signal and try again.</p><button class="go" id="again">Try again</button></div>';
+    $('again').addEventListener('click', boot); return;
+  }
+  render();
+  loadCounts().catch(() => counts.fail = true).then(render);
+  loadAhead().catch(() => ahead.fail = true).then(render);
+}
+boot();
+</script>
+</body>
+</html>
