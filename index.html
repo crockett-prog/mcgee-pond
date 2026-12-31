@@ -168,6 +168,7 @@ const E = {                       // Google Form entry IDs
   flow: 683664172, damPond: 1290489872, damDitch: 824387642, swag: 1667055682, notes: 1116357080,
   temp: 1778453312, windDir: 1349432472, wind: 1936036583, rain: 2129512387,
   stage: 1952252685, change: 1411050553, central: 683557039, miss: 1124556455,
+  src: 584367080, rainSrc: 603407757, gust: 2100775036, press: 1105220347,
   // day not hunted
   reason: 1559186047, offPond: 1940169645, offWell: 1683868806, offNotes: 165737926
 };
@@ -285,12 +286,49 @@ async function openMeteo(points, from, to, want){
   }
   return null;
 }
-async function localWx(date){          // 7 am reading, and rain over the seven days before the hunt
+async function modelWx(date){          // 7 am estimate, and rain over the seven days before the hunt
   const j = (await openMeteo([AREA], dayBefore(date, 7), date, 'hourly=temperature_2m,wind_speed_10m,wind_direction_10m&daily=precipitation_sum'))?.[0];
   if (!j?.hourly) return {};
   const i = j.hourly.time.indexOf(date + 'T07:00'), rain = j.daily.precipitation_sum.slice(0, 7);
   return { temp: j.hourly.temperature_2m[i], wind: j.hourly.wind_speed_10m[i], dir: compass(j.hourly.wind_direction_10m[i]),
            rain: rain.length === 7 && rain.every(x => x != null) ? rain.reduce((a, b) => a + b, 0) : null };
+}
+async function airportWx(date){        // Dyersburg airport (KDYR) reports. The station goes quiet at times, so parts can be missing
+  const from = dayBefore(date, 7), to = dayBefore(date, -1), part = (d, n) => { const [y, m, dd] = d.split('-'); return `&year${n}=${+y}&month${n}=${+m}&day${n}=${+dd}`; };
+  const url = 'https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=DYR' + ['tmpf','drct','sknt','gust','alti','p01i'].map(k => '&data=' + k).join('') +
+              part(from, 1) + part(to, 2) + `&tz=${encodeURIComponent(TZ)}&format=onlycomma&latlon=no&missing=empty&trace=0.0001&report_type=3&report_type=4`;
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
+  let text;
+  try { const r = await fetch(url, {signal: stop.signal}); if (!r.ok) throw new Error('airport ' + r.status); text = await r.text(); }
+  finally { clearTimeout(timer); }
+  const n = x => x === '' || x === undefined ? null : +x;
+  const rows = text.trim().split('\n').slice(1).map(l => l.split(',')).filter(f => f[0] === 'DYR').map(f => ({
+    day: f[1].slice(0, 10), min: +f[1].slice(11, 13) * 60 + +f[1].slice(14, 16),
+    temp: n(f[2]), deg: n(f[3]), kt: n(f[4]), gust: n(f[5]), alti: n(f[6]), rain: n(f[7]) }));
+  const out = {}, today = rows.filter(x => x.day === date);
+  const near = today.filter(x => x.kt != null && Math.abs(x.min - 420) <= 20).sort((a, b) => Math.abs(a.min - 420) - Math.abs(b.min - 420))[0];
+  if (near && (near.kt === 0 || near.deg != null)){   // light wind with no steady direction reads as blank, so use the estimate then
+    out.wind = near.kt * 1.15078; out.dir = near.kt === 0 ? 'Calm' : compass(near.deg);
+    if (near.temp != null) out.temp = near.temp;
+    out.press = near.alti;
+    const gusts = today.filter(x => x.gust != null && x.min >= 350 && x.min <= 720).map(x => x.gust);
+    out.gust = gusts.length ? Math.max(...gusts) * 1.15078 : null;
+  }
+  let sum = 0, whole = true;           // rain counts only if every one of the seven days is nearly complete
+  for (let k = 7; k >= 1; k--){
+    const hours = {}; for (const x of rows) if (x.day === dayBefore(date, k)){ const h = Math.floor(x.min / 60); hours[h] = Math.max(hours[h] ?? 0, x.rain ?? 0); }
+    if (Object.keys(hours).length < 23) whole = false;
+    for (const h in hours) sum += hours[h];
+  }
+  if (whole) out.rain = Math.round(sum * 100) / 100;
+  return out;
+}
+async function localWx(date){          // airport first, model estimate for whatever the airport lacks
+  const [air, est] = await Promise.all([airportWx(date), modelWx(date)].map(p => p.catch(e => (console.warn(e), {}))));
+  const out = { ...est, ...air };
+  if (out.wind != null) out.src = air.wind == null ? 'Estimate' : air.temp == null ? 'Airport wind, estimated temp' : 'Airport';
+  if (out.rain != null) out.rainSrc = air.rain == null ? 'Estimate' : 'Airport';
+  return out;
 }
 async function northWx(date){          // average daily high over the three days before the hunt
   const j = await openMeteo([...CENTRAL, ...MISS], dayBefore(date, 3), dayBefore(date, 1), 'daily=temperature_2m_max');
@@ -327,14 +365,16 @@ function renderWeather(){
   }
   $('wxSrc').textContent = '7a';
   const cell = (k, val) => `<div class="cell"><div class="k">${k}</div><div class="v">${val ?? '–'}</div></div>`;
+  const name = x => x === 'Estimate' ? 'Open-Meteo estimate' : x === 'Airport' ? 'Dyersburg airport' : 'Dyersburg airport wind, estimated temp';
+  const from = !wx.src && !wx.rainSrc ? 'No local weather' : wx.src === wx.rainSrc || !wx.rainSrc ? name(wx.src) : !wx.src ? 'Rain: ' + name(wx.rainSrc) : `7 am: ${name(wx.src)} · Rain: ${name(wx.rainSrc)}`;
   $('wx').innerHTML = `<div class="grid">
       ${cell('Temp', wx.temp != null ? Math.round(wx.temp) + '°F' : null)}
-      ${cell('Wind', wx.wind != null ? `${wx.dir} ${Math.round(wx.wind)} mph` : null)}
+      ${cell('Wind', wx.wind == null ? null : wx.dir === 'Calm' ? 'Calm' : `${wx.dir} ${Math.round(wx.wind)} mph`)}
       ${cell('Rain 7 days', wx.rain != null ? fix(wx.rain, 2) + ' in' : null)}
       ${cell('River', wx.stage != null ? fix(wx.stage, 1) + ' ft' : null)}
       ${cell('River 3 days', wx.change != null ? signed(wx.change) + ' ft' : null)}
       ${cell('Highs north', wx.central != null && wx.miss != null ? `${Math.round(wx.central)} / ${Math.round(wx.miss)}°F` : null)}
-    </div><div class="note">Open-Meteo model · River at Caruthersville · Highs north are 3-day averages, Central / Mississippi</div>`;
+    </div><div class="note">${from} · River at Caruthersville · Highs north are 3-day averages, Central / Mississippi</div>`;
 }
 
 // ============================ SUBMIT ============================
@@ -388,6 +428,7 @@ function buildEntry(){
     // A second entry for a day only fills gaps, so don't send the weather twice from the same phone.
     if (wx && wx.date === date && !store.get('logged', []).includes(date)){
       add(E.temp, fix(wx.temp, 1)); add(E.windDir, wx.dir); add(E.wind, fix(wx.wind, 1)); add(E.rain, fix(wx.rain, 2));
+      add(E.src, wx.src); add(E.rainSrc, wx.rainSrc); add(E.gust, fix(wx.gust, 0)); add(E.press, fix(wx.press, 2));
       add(E.stage, fix(wx.stage, 2)); add(E.central, fix(wx.central, 0)); add(E.miss, fix(wx.miss, 0));
       if (wx.change != null) add(E.change, wx.change < 0 ? `(${fix(-wx.change, 2)})` : fix(wx.change, 2));   // Sheets reads (0.72) as -0.72
     }
