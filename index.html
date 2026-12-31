@@ -79,6 +79,8 @@
   details[open]>summary{margin-bottom:12px}
   details[open]>summary::after{content:"−"}
   .stats{display:flex;justify-content:space-between;background:var(--card);border:1px solid var(--accent);border-radius:14px;padding:14px;margin-bottom:12px;font-size:17px;font-weight:700;text-decoration:none}
+  .sofar{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 2px 10px;font-size:15px;color:var(--dim)}
+  .sofar b{color:var(--accent);font-size:20px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -88,6 +90,7 @@
   <div class="date"><label for="date">Hunt date</label><input id="date" type="date"></div>
 </header>
 <div class="late" id="late"></div>
+<div class="sofar" id="sofar" hidden></div>
 <a class="stats" href="stats.html">Hunt stats and outlook <span aria-hidden="true">›</span></a>
 
 <section class="hunt">
@@ -460,6 +463,7 @@ $('submit').addEventListener('click', async () => {
   const btn = $('submit'); btn.disabled = true; btn.textContent = 'Logging…';
   try {
     await fetch(FORM, {method: 'POST', mode: 'no-cors', body: buildEntry()});
+    if (!off) justLogged(date, n);
     if (!off) store.set('logged', [...store.get('logged', []), date].slice(-60));
     toast(off ? 'Logged the day ✓' : `Logged ${n} duck${n === 1 ? '' : 's'} ✓`);
     resetForm(); scrollTo(0, 0);
@@ -468,11 +472,42 @@ $('submit').addEventListener('click', async () => {
   } finally { btn.disabled = false; renderChips(); }
 });
 
+// ============================ SEASON TOTAL ============================
+// Same published feed and saved copy as stats.html. The season shown is the one the latest hunt belongs to.
+const FEED = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTGuCIySvFOEatIGjMC4QMOcSM4LY1xvxDnVPaLoGLBKKoyIY-tYhrba7EhxYdtmN71Qus2CvXZq0Qv/pub?gid=77002&single=true&output=csv';
+const seasonOf = d => +d.slice(0, 4) - (+d.slice(5, 7) < 7 ? 1 : 0);
+function showSeason(){
+  const h = new Map(store.get('rows', []).filter(r => r.type === 'Regular hunt' && r.ducks !== '').map(r => [r.date, +r.ducks]));
+  const past = h.size;
+  // The feed runs a few minutes behind, so count this phone's own new hunts until it catches up.
+  for (const [d, n, at] of store.get('fresh', [])) if (!h.has(d) && Date.now() - at < 36e5) h.set(d, n);
+  $('sofar').hidden = !past; if (!past) return;
+  const s = Math.max(...[...h.keys()].map(seasonOf)), v = [...h].filter(([d]) => seasonOf(d) === s).map(x => x[1]), t = v.reduce((a, b) => a + b, 0);
+  $('sofar').innerHTML = `<span>${s}–${String(s + 1).slice(2)} season</span><span><b>${t.toLocaleString('en-US')}</b> duck${t === 1 ? '' : 's'} · ${v.length} hunt${v.length === 1 ? '' : 's'}</span>`;
+}
+async function loadSeason(){
+  showSeason();
+  try {
+    const r = await fetch(FEED, {cache: 'no-store'}); if (!r.ok) return;
+    const [head, ...lines] = (await r.text()).trim().split(/\r?\n/).map(l => l.split(','));
+    if (head[0] !== 'date') return;
+    store.set('rows', lines.map(l => Object.fromEntries(head.map((k, i) => [k, l[i] ?? '']))));
+    showSeason();
+  } catch {}                       // no signal: the last saved total stays up
+}
+function justLogged(date, n){
+  const f = store.get('fresh', []).filter(x => Date.now() - x[2] < 36e5);
+  if (!f.some(x => x[0] === date)) f.push([date, n, Date.now()]);
+  store.set('fresh', f); showSeason();
+}
+
 // ============================ START ============================
 $('species').innerHTML = SPECIES.map(([n]) => stepper('bird', n, 0)).join('');
 $('flocks').innerHTML = FLOCKS.map(([n]) => stepper('flock', n)).join('');
 $('hunters').innerHTML = stepper('hunters', 'Hunters', 0);
 resetForm();
+loadSeason();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadSeason(); });
 </script>
 </body>
 </html>
